@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>elbet bir gun!!!!!!!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap');
+
+  :root {
+    --bg: #12151e;
+    --panel: rgba(20, 24, 36, 0.90);
+    --border: #3d4663;
+    --border-light: #637099;
+    --accent: #f06595;
+    --accent-2: #4dabf7;
+    --green: #51cf66;
+    --text: #f1f3f5;
+    --muted: #adb5bd;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'VT323', 'Courier New', monospace;
+    user-select: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #0d1018;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: -webkit-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: grab;
+  }
+  #gameCanvas:active { cursor: grabbing; }
+
+  .px-box {
+    background: var(--panel);
+    border: 2px solid var(--border);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.08),
+      inset 0 -2px 0 rgba(0,0,0,0.45),
+      0 4px 12px rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
+  }
+
+  .px-btn {
+    font-family: 'VT323', 'Courier New', monospace;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--text);
+    background: #232a3d;
+    border: 2px solid #495475;
+    border-radius: 3px;
+    padding: 6px 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.06s, background 0.12s, border-color 0.12s;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), inset 0 -2px 0 rgba(0,0,0,0.35);
+  }
+  .px-btn:hover { background: #2f3852; border-color: var(--border-light); }
+  .px-btn:active { transform: translateY(1px); }
+  .px-btn.active {
+    background: #5c2040;
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 0 8px rgba(240,101,149,0.35);
+  }
+  .px-btn.active-blue {
+    background: #1b3a5c;
+    border-color: var(--accent-2);
+    color: #fff;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 0 8px rgba(77,171,247,0.3);
+  }
+  .px-btn.active-green {
+    background: #1d4a2d;
+    border-color: var(--green);
+    color: #fff;
+  }
+  .px-btn.small { font-size: 15px; padding: 5px 8px; }
+
+  /* Minimal Top-Right Controls Only (Səs, Panel, Sıfırla) */
+  #topHud {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 20;
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    padding: 5px 14px;
+    font-size: 17px;
+    color: #ffe3ee;
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 25;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* On-screen Walk Pad */
+  #touchPad {
+    position: absolute;
+    right: 10px;
+    bottom: 104px;
+    display: flex;
+    gap: 5px;
+    z-index: 18;
+    transition: bottom 0.2s ease;
+  }
+  #app.panel-collapsed #touchPad {
+    bottom: 46px;
+  }
+  .pad-btn {
+    width: 38px;
+    height: 36px;
+    justify-content: center;
+    font-size: 18px;
+    padding: 0;
+    opacity: 0.88;
+  }
+
+  /* Bottom Control Dock (ONLY 3 tabs: Romantik, Hava & Vaxt, Rejim & Trafik) */
+  #controlDock {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    border-radius: 4px;
+    z-index: 20;
+    overflow: hidden;
+  }
+  #dockHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px;
+    border-bottom: 2px solid #2b3248;
+    background: rgba(13, 16, 26, 0.92);
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .tab-btn {
+    font-family: 'VT323', monospace;
+    font-size: 17px;
+    padding: 4px 12px;
+    background: transparent;
+    border: 2px solid transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .tab-btn.active {
+    color: #fff;
+    background: #2b213a;
+    border-color: var(--accent);
+  }
+  #dockBody {
+    padding: 7px 8px;
+    max-height: 145px;
+    overflow-y: auto;
+  }
+  #app.panel-collapsed #dockBody { display: none; }
+  #app.panel-collapsed #dockHeader { border-bottom: none; }
+
+  .tab-pane { display: none; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tab-pane.active { display: flex; }
+
+  .ctrl-divider {
+    width: 2px;
+    height: 22px;
+    background: #333c57;
+    margin: 0 2px;
+  }
+  .ctrl-label {
+    font-size: 14px;
+    color: var(--muted);
+    margin-right: 2px;
+    white-space: nowrap;
+  }
+
+  .kbd-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 104px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    text-shadow: 1px 1px 0 #000;
+    pointer-events: none;
+    z-index: 15;
+    transition: bottom 0.2s ease;
+  }
+  #app.panel-collapsed .kbd-hint { bottom: 46px; }
+
+  @media (max-width: 720px) {
+    .kbd-hint { display: none; }
+    .px-btn { font-size: 14px; padding: 5px 7px; }
+    .tab-btn { font-size: 15px; padding: 3px 9px; }
+    #dockBody { max-height: 165px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Only Səs, Panel, Sıfırla remain at top -->
+  <div id="topHud">
+    <button class="px-btn small" id="btnQuickAudio" title=""">🔇 Səs</button>
+    <button class="px-btn small" id="btnTogglePanel" title="">▼ Panel</button>
+    <button class="px-btn small" id="btnReset" title="r">↻ Sıfırla</button>
+  </div>
+
+  <!-- Keyboard Hint -->
+  <div class="kbd-hint"></div>
+
+  <!-- On-screen Touch Controls -->
+  <div id="touchPad">
+    <button class="px-btn pad-btn" id="padLeft" aria-label="Sol">◀</button>
+    <button class="px-btn pad-btn" id="padStop" aria-label="Dayan">❚❚</button>
+    <button class="px-btn pad-btn" id="padRight" aria-label="Saga">▶</button>
+  </div>
+
+  <!-- Bottom Control Dock (ONLY 3 Tabs: Romantik, Hava & Vaxt, Rejim & Trafik) -->
+  <div id="controlDock" class="px-box">
+    <div id="dockHeader">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="romantic">A ROmantika blet</button>
+        <button class="tab-btn" data-tab="world">🌤 weheter!</button>
+      </div>
+    </div>
+
+    <div id="dockBody">
+      <!-- Tab 1: Romantik -->
+      <div class="tab-pane active" id="tab-romantic">
+        <button class="px-btn active" data-inter="hold_hands">🤝 el ele</button>
+        <button class="px-btn" data-inter="hug">🫂 qucaxlaaaaa</button>
+        <button class="px-btn" data-inter="kiss_lips">💋 dudaxdan macmuc</button>
+        <button class="px-btn" data-inter="kiss_cheek">😚 yanaxdan macmuc</button>
+        <button class="px-btn" data-inter="look_at">👀 eye kontaktt</button>
+        <button class="px-btn" data-inter="talk">💬 hekaye goplamaqq</button>
+        <button class="px-btn" data-inter="head_on_shoulder">🥰 Ciynine soykenn</button>
+        <button class="px-btn" data-inter="arm_around">💑 seryozumdu hereketi</button>
+        <button class="px-btn" data-inter="head_pat">✋ Əhilləşdir</button>
+        <button class="px-btn" data-inter="sit">🪑 Yoruldummm</button>
+        <button class="px-btn" data-inter="walk_together">🚶 go too </button>
+      </div>
+
+      <!-- Tab 2: Hava & Vaxt -->
+      <div class="tab-pane" id="tab-world">
+        <span class="ctrl-label">wheterrrr:</span>
+        <button class="px-btn active-blue" data-weather="sunny">☀ Günesdi</button>
+        <button class="px-btn" data-weather="cloudy">☁ Buluddu</button>
+        <button class="px-btn" data-weather="rainy">🌧 Yağışdı</button>
+        <button class="px-btn" data-weather="heavy_rain">⛈ leysannn</button>
+        <button class="px-btn" data-weather="snowy">❄ Qarrı</button>
+        <button class="px-btn" data-weather="foggy">🌫 Dumannı</button>
+        <div class="ctrl-divider"></div>
+        <span class="ctrl-label">wheter vaxti:</span>
+        <button class="px-btn" data-time="morning">🌅 Sup tezden</button>
+        <button class="px-btn active-blue" data-time="noon">🌞 abed</button>
+        <button class="px-btn" data-time="afternoon">🌤 Axşamcagi</button>
+        <button class="px-btn" data-time="sunset">🌇 Gün Batımi esil romantika</button>
+        <button class="px-btn" data-time="night">🌙 Gejə ehehehhehe</button>
+        <button class="px-btn" id="btnAutoCycle">⏱ Dövrə girirrr</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. LOGICAL PIXEL ART ENGINE (Crisp 2D Pixel Grid)
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const buffer = document.createElement('canvas');
+  const bctx = buffer.getContext('2d');
+
+  const LOGICAL_H = 260;
+  let LOGICAL_W = 462;
+  const WORLD_W = 2900;
+
+  const SIDEWALK_TOP = 178;
+  const SIDEWALK_BOT = 204;
+  const ROAD_TOP = 204;
+  const ROAD_BOT = 250;
+  const FOREGROUND_CURB = 250;
+  const CHAR_FEET_Y = 197;
+
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+    ctx.imageSmoothingEnabled = false;
+    const aspect = w / Math.max(1, h);
+    LOGICAL_W = Math.max(260, Math.min(640, Math.round(LOGICAL_H * aspect)));
+    buffer.width = LOGICAL_W;
+    buffer.height = LOGICAL_H;
+    bctx.imageSmoothingEnabled = false;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // =========================================================================
+  // 2. GAME STATE
+  // =========================================================================
+  const SPEED_MAP = { idle: 0, slow: 18, normal: 34, fast: 54, run: 86 };
+  const WEATHER_LABELS = {
+    sunny: '☀ Günəşli',
+    cloudy: '☁ Buludlu',
+    rainy: '🌧 Yağışlı',
+    heavy_rain: '⛈ Şiddətli yağış',
+    snowy: '❄ Qarlı',
+    foggy: '🌫 Dumanlı'
+  };
+  const TIME_PRESETS = {
+    morning: 7.5,
+    noon: 12.2,
+    afternoon: 16.5,
+    sunset: 18.7,
+    night: 22.8
+  };
+  const MODE_LABELS = {
+    romantic: 'Romantik gəzinti',
+    free: 'Sərbəst gəzinti',
+    night: 'Gecə gəzintisi',
+    rainy: 'Yağışlı gəzinti',
+    life: 'Birlikdə həyat'
+  };
+  const INTER_LABELS = {
+    hold_hands: 'Əl-ələ gəzirlər',
+    hug: 'Bir-birilərini qucaqlayırlar',
+    kiss_lips: 'Dodaqdan öpüşürlər ♥',
+    kiss_cheek: 'Yanaqdan öpüşürlər ♥',
+    look_at: 'Gözlərinin içinə baxırlar',
+    talk: 'Birlikdə söhbət edirlər',
+    head_on_shoulder: 'Başını çiyninə söykədi',
+    arm_around: 'Qolunu çiyninə atdı',
+    head_pat: 'Başını sığallayır ♥',
+    sit: 'Skamyada dincəlirlər',
+    walk_together: 'Birlikdə gəzirlər'
+  };
+
+  const state = {
+    mode: 'romantic',
+    weather: 'sunny',
+    timeOfDay: 12.2,
+    autoCycle: false,
+    trafficDensity: 'normal',
+    camMode: 'follow',
+    zoom: 1.15,
+    camX: 410,
+    dragStartX: 0,
+    camStartX: 0,
+    isDragging: false,
+
+    speedPreset: 'normal',
+    autoWalk: true,
+    interaction: 'hold_hands',
+    interactionTimer: 0,
+    lifeAutoTimer: 0,
+    lastStepPhase: 0,
+
+    audioEnabled: false,
+    musicEnabled: false,
+    sfxEnabled: true,
+
+    globalTime: 0,
+    keys: { left: false, right: false, shift: false },
+    touchDir: 0
+  };
+
+  // Kamil (185cm ~56px) & Nurcan (164cm ~49px)
+  const boy = {
+    name: 'Kamil',
+    x: 420,
+    y: CHAR_FEET_Y,
+    facing: 1,
+    animPhase: 0,
+    blinkTimer: 2.2,
+    isBlinking: false,
+    expression: 'smile',
+    height: 56,
+    isBoy: true
+  };
+  const girl = {
+    name: 'Nurcan',
+    x: 402,
+    y: CHAR_FEET_Y,
+    facing: 1,
+    animPhase: 0,
+    blinkTimer: 3.1,
+    isBlinking: false,
+    expression: 'smile',
+    height: 49,
+    isBoy: false
+  };
+
+  // =========================================================================
+  // 3. WEB AUDIO SYNTH ENGINE
+  // =========================================================================
+  const audio = {
+    ctx: null,
+    master: null,
+    rainGain: null,
+    rainFilter: null,
+    windGain: null,
+    musicTimer: null,
+    musicNoteIdx: 0,
+    birdTimer: 0,
+    cricketTimer: 0,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.45;
+      this.master.connect(this.ctx.destination);
+
+      const bufSize = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const rainSrc = this.ctx.createBufferSource();
+      rainSrc.buffer = noiseBuf;
+      rainSrc.loop = true;
+      this.rainFilter = this.ctx.createBiquadFilter();
+      this.rainFilter.type = 'bandpass';
+      this.rainFilter.frequency.value = 1400;
+      this.rainFilter.Q.value = 0.6;
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = 0;
+      rainSrc.connect(this.rainFilter);
+      this.rainFilter.connect(this.rainGain);
+      this.rainGain.connect(this.master);
+      rainSrc.start();
+
+      const windSrc = this.ctx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+      const windFilter = this.ctx.createBiquadFilter();
+      windFilter.type = 'lowpass';
+      windFilter.frequency.value = 340;
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.01;
+      windSrc.connect(windFilter);
+      windFilter.connect(this.windGain);
+      this.windGain.connect(this.master);
+      windSrc.start();
+
+      state.audioEnabled = true;
+      this.updateMusicLoop();
+      this.updateUI();
+    },
+    updateUI() {
+      const btn = document.getElementById('btnQuickAudio');
+      if (btn) btn.textContent = (state.audioEnabled && (state.sfxEnabled || state.musicEnabled)) ? '🔊 Səs' : '🔇 Səs';
+    },
+    playStep(isRun) {
+      if (!this.ctx || !state.sfxEnabled || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      const base = isRun ? 135 : 105;
+      osc.frequency.setValueAtTime(base + Math.random() * 25, t);
+      osc.frequency.exponentialRampToValueAtTime(42, t + 0.055);
+      g.gain.setValueAtTime(isRun ? 0.14 : 0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.065);
+    },
+    playCarWhoosh(vol = 0.08) {
+      if (!this.ctx || !state.sfxEnabled || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(68 + Math.random() * 14, t);
+      osc.frequency.linearRampToValueAtTime(48, t + 0.45);
+      f.type = 'lowpass'; f.frequency.value = 190;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      osc.connect(f); f.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.52);
+    },
+    playBird() {
+      if (!this.ctx || !state.sfxEnabled || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      const p = 2100 + Math.random() * 700;
+      osc.frequency.setValueAtTime(p, t);
+      osc.frequency.exponentialRampToValueAtTime(p * 1.35, t + 0.06);
+      osc.frequency.exponentialRampToValueAtTime(p * 0.9, t + 0.14);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + 0.17);
+    },
+    playCricket() {
+      if (!this.ctx || !state.sfxEnabled || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 4200 + Math.random() * 200;
+        const st = t + i * 0.055;
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(0.015, st + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.045);
+        osc.connect(g); g.connect(this.master);
+        osc.start(st); osc.stop(st + 0.05);
+      }
+    },
+    playHeartChime() {
+      if (!this.ctx || !state.sfxEnabled || this.ctx.state !== 'running') return;
+      const t = this.ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const st = t + i * 0.06;
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(0.06, st + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.35);
+        osc.connect(g); g.connect(this.master);
+        osc.start(st); osc.stop(st + 0.38);
+      });
+    },
+    updateAmbience(dt) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const sfxOn = state.sfxEnabled;
+      const targetRain = !sfxOn ? 0 :
+        state.weather === 'heavy_rain' ? 0.28 :
+        state.weather === 'rainy' ? 0.14 : 0;
+      const targetWind = !sfxOn ? 0 :
+        state.weather === 'heavy_rain' ? 0.16 :
+        state.weather === 'foggy' || state.weather === 'snowy' ? 0.06 : 0.015;
+      this.rainGain.gain.setTargetAtTime(targetRain, this.ctx.currentTime, 0.25);
+      this.windGain.gain.setTargetAtTime(targetWind, this.ctx.currentTime, 0.35);
+
+      const isNight = state.timeOfDay < 5.5 || state.timeOfDay >= 19.5;
+      if (sfxOn && !isNight && (state.weather === 'sunny' || state.weather === 'cloudy')) {
+        this.birdTimer -= dt;
+        if (this.birdTimer <= 0) {
+          this.playBird();
+          this.birdTimer = 3 + Math.random() * 5;
+        }
+      }
+      if (sfxOn && isNight && state.weather !== 'heavy_rain') {
+        this.cricketTimer -= dt;
+        if (this.cricketTimer <= 0) {
+          this.playCricket();
+          this.cricketTimer = 2 + Math.random() * 3.5;
+        }
+      }
+    },
+    updateMusicLoop() {
+      if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+      if (!state.musicEnabled || !this.ctx) return;
+      const melody = [
+        349.23, 440.00, 523.25, 659.25, 523.25, 440.00,
+        329.63, 392.00, 493.88, 587.33, 493.88, 392.00,
+        293.66, 349.23, 440.00, 523.25, 440.00, 349.23,
+        261.63, 329.63, 392.00, 493.88, 392.00, 329.63
+      ];
+      this.musicTimer = setInterval(() => {
+        if (!state.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+        const freq = melody[this.musicNoteIdx % melody.length];
+        this.musicNoteIdx++;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.045, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.95);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + 1.0);
+      }, 480);
+    }
+  };
+
+  document.addEventListener('pointerdown', () => audio.init(), { once: true });
+  document.addEventListener('keydown', () => audio.init(), { once: true });
+
+  // =========================================================================
+  // 4. REAL AZERBAIJANI BRANDS & CITY STOREFRONTS (Baku / Ganja Style!)
+  // =========================================================================
+  const buildings = [
+    { x: 0,    w: 96,  h: 112, wall: '#a36552', trim: '#d19b88', roof: '#59332b', win: 3, floors: 4, label: '' },
+    // AZZA - Famous Azerbaijani Cake House (Dark green & gold)
+    { x: 96,   w: 112, h: 88,  wall: '#e9e1d0', trim: '#d4a34b', roof: '#1e4234', awning: '#1f523d', signBg: '#193d2e', signText: '#f3d078', label: 'AZZA' },
+    { x: 208,  w: 84,  h: 124, wall: '#6b7e91', trim: '#92a4b5', roof: '#3c4a58', win: 3, floors: 5, label: '' },
+    // ENTRÉE - Popular Bakery & Café
+    { x: 292,  w: 108, h: 86,  wall: '#f2e5d5', trim: '#c7aa8f', roof: '#523626', awning: '#5c3b28', signBg: '#3d2518', signText: '#f7ebd9', label: 'ENTRÉE' },
+    // BRAVO - Famous Supermarket (Bright green & white)
+    { x: 400,  w: 114, h: 92,  wall: '#e8f0eb', trim: '#78b88c', roof: '#216e3a', awning: '#2d9b4e', signBg: '#2d9b4e', signText: '#ffffff', label: 'BRAVO' },
+    // Park zone 514..790
+    // AĞ ÇİÇƏYİM - Iconic Flower Boutique
+    { x: 790,  w: 114, h: 90,  wall: '#f7edf0', trim: '#d4a5b5', roof: '#6b2c42', awning: '#d14772', signBg: '#a82d55', signText: '#ffffff', label: 'AĞ ÇİÇƏYİM' },
+    { x: 904,  w: 100, h: 132, wall: '#4d6073', trim: '#7890a8', roof: '#2d3945', win: 4, floors: 5, label: '' },
+    // LİBRAFF - Largest Azerbaijani Bookstore Chain
+    { x: 1004, w: 108, h: 88,  wall: '#d9dfe6', trim: '#537196', roof: '#182f4c', awning: '#1d3c63', signBg: '#1d3c63', signText: '#f5b942', label: 'LİBRAFF' },
+    { x: 1112, w: 94,  h: 110, wall: '#6a8e8a', trim: '#98bab6', roof: '#3d5754', win: 3, floors: 4, label: '' },
+    // PARK CİNEMA - Most Famous Cinema Chain
+    { x: 1206, w: 132, h: 98,  wall: '#3c374a', trim: '#70658a', roof: '#23202e', awning: '#c93855', signBg: '#1a1724', signText: '#ff5c7c', label: 'PARK CİNEMA' },
+    { x: 1338, w: 102, h: 122, wall: '#8c4f47', trim: '#bd7c73', roof: '#4a2925', win: 4, floors: 4, label: '' },
+    // Second mini park/plaza 1440..1690
+    // ARAZ - Famous Supermarket (Green & Orange)
+    { x: 1690, w: 112, h: 90,  wall: '#e6f2e8', trim: '#f0a24a', roof: '#1f6b35', awning: '#2e8b47', signBg: '#f08c1b', signText: '#ffffff', label: 'ARAZ' },
+    { x: 1802, w: 98,  h: 138, wall: '#5c6b7a', trim: '#8496a8', roof: '#333d47', win: 3, floors: 5, label: '' },
+    // MUSİQİ - Music Shop
+    { x: 1900, w: 108, h: 86,  wall: '#4d4766', trim: '#877eb0', roof: '#2d2840', awning: '#6b4ca6', signBg: '#322952', signText: '#ffd86b', label: 'MUSİQİ' },
+    // SUFLE - Cozy Patisserie & Café
+    { x: 2008, w: 114, h: 90,  wall: '#f5e6e8', trim: '#cf9aa3', roof: '#703d48', awning: '#d96b86', signBg: '#b84b66', signText: '#fff5f7', label: 'SUFLE' },
+    // GLORİA JEAN'S - Famous Coffee Shop in Baku
+    { x: 2122, w: 124, h: 94,  wall: '#eadccf', trim: '#b89476', roof: '#422618', awning: '#4a2e1e', signBg: '#c95a2a', signText: '#fff3e6', label: "GLORİA JEAN'S" },
+    // BAZARSTORE - Iconic Supermarket (Red & Cream)
+    { x: 2246, w: 118, h: 94,  wall: '#f0ebe6', trim: '#cc5252', roof: '#7d1616', awning: '#b91c1c', signBg: '#b91c1c', signText: '#ffe9b8', label: 'BAZARSTORE' },
+    { x: 2364, w: 108, h: 118, wall: '#627382', trim: '#8fa3b5', roof: '#36414d', win: 4, floors: 4, label: '' },
+    // LİLAC - Famous Luxury Flower Boutique
+    { x: 2472, w: 114, h: 88,  wall: '#eee8f5', trim: '#a991c4', roof: '#4a3266', awning: '#7c5c9c', signBg: '#5e417a', signText: '#f7f2fc', label: 'LİLAC' },
+    // OBA - Popular Neighborhood Market (Green & Yellow)
+    { x: 2586, w: 104, h: 88,  wall: '#e6f5eb', trim: '#f1c40f', roof: '#196e3c', awning: '#229954', signBg: '#229954', signText: '#ffea75', label: 'OBA' },
+    { x: 2690, w: 110, h: 116, wall: '#5d7c82', trim: '#8aaab0', roof: '#34474a', win: 3, floors: 4, label: '' },
+    { x: 2800, w: 100, h: 102, wall: '#4d5766', trim: '#758296', roof: '#2d333d', win: 3, floors: 4, label: '' }
+  ];
+
+  const windowLitMap = {};
+  buildings.forEach((b, bi) => {
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 6; c++) {
+        windowLitMap[`${bi}_${r}_${c}`] = ((bi * 17 + r * 31 + c * 13) % 10) < 6;
+      }
+    }
+  });
+
+  const trees = [
+    { x: 545, s: 1.15, type: 'round' },
+    { x: 618, s: 0.95, type: 'pine' },
+    { x: 688, s: 1.2,  type: 'cherry' },
+    { x: 758, s: 1.05, type: 'round' },
+    { x: 1475, s: 1.1, type: 'cherry' },
+    { x: 1555, s: 1.0, type: 'round' },
+    { x: 1645, s: 1.15, type: 'pine' },
+    { x: 260, s: 0.8,  type: 'round' },
+    { x: 1110, s: 0.85, type: 'round' },
+    { x: 2095, s: 0.9, type: 'cherry' }
+  ];
+
+  const lamps = [];
+  for (let x = 60; x < WORLD_W; x += 155) lamps.push(x);
+
+  const benches = [150, 565, 725, 1170, 1520, 1615, 2175, 2530];
+
+  const crosswalks = [
+    { x: 480,  cycleOffset: 0 },
+    { x: 1380, cycleOffset: 6 },
+    { x: 2210, cycleOffset: 11 }
+  ];
+  function getLightState(cw) {
+    const t = (state.globalTime + cw.cycleOffset) % 18;
+    if (t < 8) return 'green';
+    if (t < 10) return 'yellow';
+    return 'red';
+  }
+
+  const puddles = [80, 210, 360, 520, 690, 840, 1010, 1240, 1460, 1680, 1890, 2120, 2340, 2560, 2740];
+
+  const farSkyline = [];
+  for (let i = 0; i < 44; i++) {
+    farSkyline.push({
+      x: i * 52,
+      w: 28 + ((i * 19) % 24),
+      h: 28 + ((i * 29) % 58)
+    });
+  }
+
+  const clouds = [];
+  for (let i = 0; i < 12; i++) {
+    clouds.push({
+      x: i * 95 + Math.random() * 40,
+      y: 18 + (i % 4) * 14 + Math.random() * 8,
+      w: 28 + (i % 3) * 14,
+      speed: 3 + (i % 3) * 2
+    });
+  }
+
+  const stars = [];
+  for (let i = 0; i < 75; i++) {
+    stars.push({
+      x: Math.random() * 640,
+      y: 6 + Math.random() * 98,
+      phase: Math.random() * Math.PI * 2,
+      size: i % 5 === 0 ? 2 : 1
+    });
+  }
+
+  const carPalette = [
+    { body: '#d64545', shade: '#9c2d2d', model: 'sedan' },
+    { body: '#3b82f6', shade: '#255bb5', model: 'hatch' },
+    { body: '#8b5cf6', shade: '#5e39b3', model: 'taxi' }, // Classic Baku London-cab / eggplant vibe
+    { body: '#10b981', shade: '#0b7d58', model: 'suv' },
+    { body: '#e5e7eb', shade: '#9ca3af', model: 'van' },
+    { body: '#f59e0b', shade: '#b87308', model: 'sedan' }
+  ];
+  const cars = [];
+  function desiredCarCount() {
+    if (state.trafficDensity === 'low') return 2;
+    if (state.trafficDensity === 'heavy') return 7;
+    return 4;
+  }
+  function spawnCar(initial = false) {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const pal = carPalette[Math.floor(Math.random() * carPalette.length)];
+    const laneY = dir === 1 ? ROAD_TOP + 22 : ROAD_TOP + 4;
+    const x = initial ? Math.random() * WORLD_W : (dir === 1 ? -70 : WORLD_W + 70);
+    cars.push({
+      x, y: laneY, dir,
+      speed: 48 + Math.random() * 34,
+      curSpeed: 50,
+      w: pal.model === 'van' ? 48 : pal.model === 'suv' ? 44 : 38,
+      h: pal.model === 'van' ? 19 : pal.model === 'suv' ? 17 : 14,
+      ...pal,
+      whooshed: false
+    });
+  }
+  for (let i = 0; i < 4; i++) spawnCar(true);
+
+  const npcs = [];
+  const npcColors = ['#c94a6a', '#4a7bc9', '#6e8c45', '#d98a3b', '#8759b5', '#4c9991', '#777c85'];
+  const npcHair = ['#2b1e16', '#5e3b24', '#c9a66b', '#1c1c1c', '#8c3c28'];
+  for (let i = 0; i < 10; i++) {
+    npcs.push({
+      x: 120 + i * 260,
+      dir: i % 2 === 0 ? 1 : -1,
+      speed: 14 + (i % 4) * 5,
+      coat: npcColors[i % npcColors.length],
+      hair: npcHair[i % npcHair.length],
+      phase: Math.random() * 10
+    });
+  }
+
+  const rainDrops = [];
+  for (let i = 0; i < 200; i++) {
+    rainDrops.push({
+      x: Math.random() * 680,
+      y: Math.random() * LOGICAL_H,
+      len: 6 + Math.random() * 6,
+      speed: 190 + Math.random() * 90
+    });
+  }
+  const snowFlakes = [];
+  for (let i = 0; i < 130; i++) {
+    snowFlakes.push({
+      x: Math.random() * 680,
+      y: Math.random() * LOGICAL_H,
+      r: i % 4 === 0 ? 2 : 1,
+      speed: 16 + Math.random() * 18,
+      drift: Math.random() * Math.PI * 2
+    });
+  }
+  const floatingFX = [];
+
+  function spawnHeart(x, y, color = '#ff5c8a') {
+    floatingFX.push({
+      x: x + (Math.random() - 0.5) * 10,
+      y,
+      vy: -16 - Math.random() * 10,
+      life: 1.5,
+      maxLife: 1.5,
+      kind: 'heart',
+      color
+    });
+  }
+  function spawnBubble(x, y) {
+    floatingFX.push({
+      x, y, vy: -8, life: 1.8, maxLife: 1.8, kind: 'bubble'
+    });
+  }
+
+  // =========================================================================
+  // 5. UI HELPERS
+  // =========================================================================
+  function showToast() {}
+  function updateHUD() {}
+
+  function setActiveButtons(selector, attr, val, cls = 'active') {
+    document.querySelectorAll(selector).forEach(b => {
+      b.classList.toggle(cls, b.getAttribute(attr) === val);
+    });
+  }
+
+  function setInteraction(inter, notify = true) {
+    state.interaction = inter;
+    state.interactionTimer = 0;
+    setActiveButtons('[data-inter]', 'data-inter', inter, 'active');
+
+    if (inter === 'sit') {
+      const midX = (boy.x + girl.x) * 0.5;
+      let nearest = benches[0];
+      let bestDist = Infinity;
+      for (const bx of benches) {
+        const d = Math.abs(bx - midX);
+        if (d < bestDist) { bestDist = d; nearest = bx; }
+      }
+      boy.x = nearest - 7;
+      girl.x = nearest + 7;
+      boy.facing = 1;
+      girl.facing = 1;
+      state.autoWalk = false;
+    } else if (['hug', 'kiss_lips', 'kiss_cheek', 'look_at', 'talk', 'head_pat'].includes(inter)) {
+      const midX = (boy.x + girl.x) * 0.5;
+      const gap = inter === 'kiss_lips' ? 10 : inter === 'hug' ? 10 : inter === 'kiss_cheek' ? 13 : inter === 'head_pat' ? 15 : 20;
+      boy.x = midX - gap / 2;
+      girl.x = midX + gap / 2;
+      boy.facing = 1;
+      girl.facing = -1;
+      state.autoWalk = false;
+      if (inter === 'hug' || inter === 'kiss_lips' || inter === 'kiss_cheek' || inter === 'head_pat') {
+        audio.playHeartChime();
+        spawnHeart(midX, CHAR_FEET_Y - 62);
+      }
+    } else if (inter === 'head_on_shoulder') {
+      // Stop in one place and lean Nurcan's head right onto Kamil's shoulder
+      const midX = (boy.x + girl.x) * 0.5;
+      boy.x = midX - 5;
+      girl.x = midX + 5;
+      boy.facing = 1;
+      girl.facing = 1;
+      state.autoWalk = false;
+      audio.playHeartChime();
+      spawnHeart(midX, CHAR_FEET_Y - 62, '#ff87ab');
+    } else if (inter === 'arm_around') {
+      // Place Nurcan right NEXT TO Kamil (in front of him) so his arm wraps over her shoulder
+      boy.facing = girl.facing;
+      girl.x = boy.x + boy.facing * 9;
+      state.autoWalk = true;
+    } else if (['hold_hands', 'walk_together'].includes(inter)) {
+      boy.facing = girl.facing;
+      girl.x = boy.x - boy.facing * 16;
+      state.autoWalk = true;
+    }
+
+    if (notify) showToast(INTER_LABELS[inter]);
+    updateHUD();
+  }
+
+  function applyMode(mode) {
+    state.mode = mode;
+    setActiveButtons('[data-mode]', 'data-mode', mode, 'active');
+    if (mode === 'romantic') {
+      state.weather = 'sunny';
+      state.timeOfDay = 12.2;
+      state.autoWalk = true;
+      state.speedPreset = 'normal';
+      setInteraction('hold_hands', false);
+    } else if (mode === 'free') {
+      state.autoWalk = false;
+      state.speedPreset = 'normal';
+      setInteraction('walk_together', false);
+      state.autoWalk = false;
+    } else if (mode === 'night') {
+      state.weather = 'sunny';
+      state.timeOfDay = 22.8;
+      state.autoWalk = true;
+      state.speedPreset = 'slow';
+      setInteraction('hold_hands', false);
+    } else if (mode === 'rainy') {
+      state.weather = 'rainy';
+      state.timeOfDay = 17.5;
+      state.autoWalk = true;
+      state.speedPreset = 'slow';
+      setInteraction('arm_around', false);
+    } else if (mode === 'life') {
+      state.autoCycle = true;
+      state.autoWalk = true;
+      state.speedPreset = 'normal';
+      state.lifeAutoTimer = 7;
+      setInteraction('hold_hands', false);
+      document.getElementById('btnAutoCycle').classList.add('active-green');
+    }
+    setActiveButtons('[data-weather]', 'data-weather', state.weather, 'active-blue');
+    showToast(`Rejim: ${MODE_LABELS[mode]}`);
+    updateHUD();
+  }
+
+  function resetGame() {
+    boy.x = 420; boy.facing = 1; boy.animPhase = 0; boy.expression = 'smile';
+    girl.x = 402; girl.facing = 1; girl.animPhase = 0; girl.expression = 'smile';
+    state.mode = 'romantic';
+    state.weather = 'sunny';
+    state.timeOfDay = 12.2;
+    state.autoCycle = false;
+    state.trafficDensity = 'normal';
+    state.camMode = 'follow';
+    state.zoom = 1.15;
+    state.speedPreset = 'normal';
+    state.autoWalk = true;
+    state.camX = 410;
+    floatingFX.length = 0;
+    document.getElementById('btnAutoCycle').classList.remove('active-green');
+    setActiveButtons('[data-weather]', 'data-weather', 'sunny', 'active-blue');
+    setActiveButtons('[data-time]', 'data-time', 'noon', 'active-blue');
+    setInteraction('hold_hands', false);
+    showToast('Oyun yenidən başladıldı');
+    updateHUD();
+  }
+
+  // =========================================================================
+  // 6. SKY & COLOR INTERPOLATION
+  // =========================================================================
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerpColor(hex1, hex2, t) {
+    const a = parseInt(hex1.slice(1), 16);
+    const b = parseInt(hex2.slice(1), 16);
+    const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+    const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+    const bl = Math.round(lerp(a & 255, b & 255, t));
+    return `rgb(${r},${g},${bl})`;
+  }
+
+  function getSkyColors(hour) {
+    const keyframes = [
+      { h: 0,    top: '#0b1026', mid: '#151f3d', bot: '#1f2b4d', tint: 0.50 },
+      { h: 5,    top: '#182147', mid: '#3a3b6e', bot: '#7a526e', tint: 0.38 },
+      { h: 7.5,  top: '#4e89c9', mid: '#8cbce8', bot: '#f7c99e', tint: 0.08 },
+      { h: 12,   top: '#3b82d6', mid: '#78b8f0', bot: '#c8e6ff', tint: 0.00 },
+      { h: 16.5, top: '#4a80c4', mid: '#8ab4db', bot: '#f5cfa0', tint: 0.08 },
+      { h: 18.7, top: '#3c2a59', mid: '#c4514e', bot: '#f29c4b', tint: 0.24 },
+      { h: 20.5, top: '#141a38', mid: '#262b52', bot: '#4a3554', tint: 0.42 },
+      { h: 24,   top: '#0b1026', mid: '#151f3d', bot: '#1f2b4d', tint: 0.50 }
+    ];
+    let k1 = keyframes[0], k2 = keyframes[1];
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      if (hour >= keyframes[i].h && hour <= keyframes[i + 1].h) {
+        k1 = keyframes[i]; k2 = keyframes[i + 1]; break;
+      }
+    }
+    const t = (hour - k1.h) / Math.max(0.001, k2.h - k1.h);
+    let top = lerpColor(k1.top, k2.top, t);
+    let mid = lerpColor(k1.mid, k2.mid, t);
+    let bot = lerpColor(k1.bot, k2.bot, t);
+    let tint = lerp(k1.tint, k2.tint, t);
+
+    if (state.weather === 'cloudy') {
+      top = '#5c6b7c'; mid = '#7d8c9c'; bot = '#aebbc7';
+      if (hour > 19.5 || hour < 5.5) { top = '#1b202e'; mid = '#283042'; bot = '#384359'; }
+    } else if (state.weather === 'rainy' || state.weather === 'heavy_rain') {
+      top = '#3a4654'; mid = '#516070'; bot = '#6e7e8f';
+      if (hour > 19.5 || hour < 5.5) { top = '#121722'; mid = '#1c2330'; bot = '#263040'; }
+      tint = Math.max(tint, 0.22);
+    } else if (state.weather === 'snowy') {
+      top = '#768ca3'; mid = '#9eb2c7'; bot = '#d4e0eb';
+      if (hour > 19.5 || hour < 5.5) { top = '#1b2536'; mid = '#2d3b52'; bot = '#455770'; }
+    } else if (state.weather === 'foggy') {
+      top = '#8d99a6'; mid = '#b0bac4'; bot = '#d5dce3';
+      if (hour > 19.5 || hour < 5.5) { top = '#262d38'; mid = '#3a4452'; bot = '#525f70'; }
+    }
+    return { top, mid, bot, tint };
+  }
+
+  function isNightTime() {
+    return state.timeOfDay < 6.0 || state.timeOfDay >= 19.0;
+  }
+
+  // =========================================================================
+  // 7. PIXEL ART CHARACTER RENDERER + NAME LABELS ("Kamil" & "Nurcan")
+  // =========================================================================
+  function rect(x, y, w, h, color) {
+    bctx.fillStyle = color;
+    bctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawNameTag(x, y, label, accentColor) {
+    bctx.save();
+    bctx.font = 'bold 6px monospace';
+    bctx.textAlign = 'center';
+    const textW = Math.ceil(bctx.measureText(label).width);
+    const padX = 3;
+    const boxW = textW + padX * 2;
+    const boxH = 9;
+    const bx = Math.round(x - boxW / 2);
+    const by = Math.round(y - boxH);
+
+    // Subtle dark pixel pill for readability day & night
+    bctx.fillStyle = 'rgba(15, 19, 30, 0.78)';
+    bctx.fillRect(bx, by, boxW, boxH);
+    bctx.fillStyle = accentColor;
+    bctx.fillRect(bx, by + boxH - 1, boxW, 1);
+
+    bctx.fillStyle = '#ffffff';
+    bctx.fillText(label, Math.round(x), by + 7);
+    bctx.restore();
+  }
+
+  function drawCharacter(ch, poseInfo) {
+    const isBoy = ch.isBoy;
+    const x = Math.round(ch.x);
+    const feetY = Math.round(ch.y);
+    const dir = ch.facing;
+    const {
+      pose = 'idle',
+      walkSin = 0,
+      bob = 0,
+      lean = 0,
+      headTilt = 0,
+      armAction = 'normal'
+    } = poseInfo;
+
+    const isSitting = pose === 'sit';
+    const sitDrop = isSitting ? 8 : 0;
+
+    if (state.weather === 'sunny' || state.weather === 'cloudy') {
+      bctx.fillStyle = state.weather === 'sunny' ? 'rgba(0,0,0,0.32)' : 'rgba(0,0,0,0.18)';
+      const sw = isBoy ? 24 : 14;
+      bctx.fillRect(x - sw / 2, feetY - 2, sw, 3);
+    }
+
+    bctx.save();
+    bctx.translate(x, feetY + sitDrop);
+    if (dir === -1) bctx.scale(-1, 1);
+
+    const skin = isBoy ? '#f0c3a2' : '#f7cfb2';
+    const skinShade = isBoy ? '#d9a480' : '#e3b08e';
+    const coat = isBoy ? '#f2f5f7' : '#23262e';
+    const coatShade = isBoy ? '#cbd4dd' : '#15171c';
+    const coatHighlight = isBoy ? '#ffffff' : '#3a3f4d';
+    const pants = isBoy ? '#1e2129' : '#1f3b66';
+    const pantsShade = isBoy ? '#111318' : '#142745';
+    const shoe = isBoy ? '#f5f7fa' : '#17191f';
+    const shoeSole = isBoy ? '#aeb7c2' : '#323640';
+
+    let legL = 0, legR = 0;
+    if (!isSitting && (pose === 'walk' || pose === 'run')) {
+      const amp = pose === 'run' ? 6 : 4;
+      legL = Math.round(walkSin * amp);
+      legR = Math.round(-walkSin * amp);
+    }
+
+    const bodyBob = isSitting ? 0 : Math.round(bob);
+    const legH = isBoy ? 16 : 14;
+    const torsoH = isBoy ? 20 : 17;
+    const torsoW = isBoy ? 20 : 11;
+    const headW = isBoy ? 12 : 11;
+    const headH = isBoy ? 12 : 11;
+    const hipY = -legH + bodyBob;
+    const shoulderY = hipY - torsoH;
+    const headY = shoulderY - headH - 1;
+
+    // Back arm
+    if (armAction !== 'hug' && armAction !== 'shoulder') {
+      const backArmSwing = (!isSitting && (pose === 'walk' || pose === 'run')) ? -legL * 0.7 : 0;
+      const bArmX = (isBoy ? 5 : 2) + backArmSwing;
+      rect(bArmX, shoulderY + 2, isBoy ? 6 : 3, isBoy ? 13 : 11, coatShade);
+      rect(bArmX, shoulderY + (isBoy ? 14 : 12), isBoy ? 6 : 3, 3, skinShade);
+    }
+
+    // Legs & Shoes
+    if (isSitting) {
+      rect(-torsoW / 2 + 1, hipY, torsoW - 1, 5, pants);
+      rect(2, hipY + 3, 5, 9, pants);
+      rect(-1, hipY + 3, 5, 9, pantsShade);
+      rect(2, hipY + 11, 7, 4, shoe);
+      rect(2, hipY + 14, 7, 1, shoeSole);
+    } else {
+      const legW = isBoy ? 7 : 4;
+      const shoeW = isBoy ? 8 : 6;
+      const lOff = isBoy ? -4 : -3;
+      const rOff = isBoy ? -1 : -2;
+      rect(rOff + legR, hipY, legW, legH - 3, pantsShade);
+      rect(rOff + legR, -4 + bodyBob, shoeW, 3, shoe);
+      rect(rOff + legR, -1 + bodyBob, shoeW, 1, shoeSole);
+      rect(lOff + legL, hipY, legW, legH - 3, pants);
+      rect(lOff + legL, -4 + bodyBob, shoeW, 3, shoe);
+      rect(lOff + legL, -1 + bodyBob, shoeW, 1, shoeSole);
+      if (isBoy) {
+        rect(-1 + legL, hipY + 1, 1, legH - 5, '#464d5c');
+      } else {
+        rect(-3 + legL, -5 + bodyBob, 4, 1, '#3b649c');
+      }
+    }
+
+    // Torso
+    const tx = -Math.floor(torsoW / 2) + lean;
+    rect(tx, shoulderY, torsoW, torsoH + 1, coat);
+    rect(tx, shoulderY, 3, torsoH + 1, coatShade);
+    if (isBoy) {
+      // Broad shoulders + fuller solid puffer silhouette
+      rect(tx - 1, shoulderY + 1, torsoW + 2, 8, coat);
+      rect(tx - 1, shoulderY + 1, 3, 8, coatShade);
+      rect(tx, shoulderY + 9, torsoW + 1, 9, coat);
+      rect(tx, shoulderY + 9, 3, 9, coatShade);
+      rect(tx + 3, shoulderY + 5, torsoW - 2, 1, coatShade);
+      rect(tx + 3, shoulderY + 10, torsoW - 2, 1, coatShade);
+      rect(tx + 3, shoulderY + 15, torsoW - 2, 1, coatShade);
+      rect(tx + Math.floor(torsoW * 0.68), shoulderY + 1, 1, torsoH - 1, '#6c7a89');
+      rect(tx + 1, shoulderY - 1, torsoW - 2, 2, coatHighlight);
+    } else {
+      rect(tx + Math.floor(torsoW * 0.65), shoulderY + 1, 1, torsoH - 1, '#858d99');
+      rect(tx + 2, shoulderY + 2, torsoW - 4, 1, coatHighlight);
+      rect(tx + 1, shoulderY - 1, torsoW - 2, 2, '#343845');
+    }
+
+    // Head
+    const hx = -Math.floor(headW / 2) + lean + headTilt;
+    const hy = headY + (Math.abs(headTilt) >= 2 ? 2 : headTilt !== 0 ? 1 : 0);
+    rect(hx + 4, hy + headH - 1, 4, 2, skinShade);
+
+    // Nurcan's Orange/Red back hair
+    if (!isBoy) {
+      const hairSway = (pose === 'walk' || pose === 'run') ? Math.round(-walkSin * 1.5) : 0;
+      rect(hx - 3 + hairSway, hy + 1, 6, 15, '#a33b18');
+      rect(hx - 2 + hairSway, hy + 2, 5, 13, '#d95c26');
+      rect(hx - 1 + hairSway, hy + 3, 3, 10, '#f07e3c');
+    }
+
+    rect(hx, hy, headW, headH, skin);
+    rect(hx, hy, 2, headH, skinShade);
+    rect(hx, hy + headH - 1, headW - 1, 1, skinShade);
+    rect(hx - 1, hy + 5, 2, 3, skinShade);
+
+    // Kamil's Dark green beanie / Nurcan's Orange hair crown
+    if (isBoy) {
+      rect(hx, hy + 2, 3, 5, '#1e1b18');
+      rect(hx - 1, hy - 3, headW + 2, 5, '#1e4d35');
+      rect(hx, hy - 5, headW, 3, '#266143');
+      rect(hx + 2, hy - 6, headW - 4, 2, '#2f7552');
+      rect(hx - 1, hy + 1, headW + 2, 3, '#173d2a');
+      rect(hx + 1, hy + 1, 1, 3, '#266143');
+      rect(hx + 4, hy + 1, 1, 3, '#266143');
+      rect(hx + 7, hy + 1, 1, 3, '#266143');
+      rect(hx + 10, hy + 1, 1, 3, '#266143');
+    } else {
+      rect(hx - 2, hy - 2, headW + 3, 4, '#d95c26');
+      rect(hx - 1, hy - 3, headW + 1, 2, '#f07e3c');
+      rect(hx + headW - 2, hy + 1, 3, 4, '#d95c26');
+      rect(hx - 1, hy + 1, 3, 7, '#d95c26');
+      rect(hx + 2, hy + 1, 3, 2, '#f07e3c');
+      rect(hx + 7, hy + 1, 2, 2, '#f07e3c');
+    }
+
+    // Face Details
+    const expr = ch.expression;
+    const eyeY = hy + 5;
+    const eyeL = hx + 3;
+    const eyeR = hx + (isBoy ? 8 : 7);
+    const eyeColor = isBoy ? '#121212' : '#5e3319';
+    const browColor = isBoy ? '#111111' : '#963b17';
+
+    const browOffset = expr === 'romantic' || expr === 'smile' || expr === 'closed_smile' ? -1 : 0;
+    rect(eyeL, eyeY - 2 + browOffset, 2, 1, browColor);
+    rect(eyeR, eyeY - 2 + browOffset, 2, 1, browColor);
+
+    if (ch.isBlinking || expr === 'kiss' || expr === 'closed_smile') {
+      rect(eyeL, eyeY + 1, 2, 1, '#261b15');
+      rect(eyeR, eyeY + 1, 2, 1, '#261b15');
+    } else {
+      rect(eyeL, eyeY, 2, 2, '#ffffff');
+      rect(eyeL + 1, eyeY, 1, 2, eyeColor);
+      rect(eyeR, eyeY, 2, 2, '#ffffff');
+      rect(eyeR + 1, eyeY, 1, 2, eyeColor);
+    }
+
+    if (expr === 'romantic' || expr === 'kiss' || expr === 'closed_smile') {
+      bctx.fillStyle = 'rgba(240, 101, 149, 0.55)';
+      bctx.fillRect(eyeL - 1, eyeY + 2, 2, 1);
+      bctx.fillRect(eyeR + 1, eyeY + 2, 2, 1);
+    }
+
+    const noseX = hx + (isBoy ? 7 : 6);
+    rect(noseX, eyeY + 2, 2, 1, skinShade);
+    rect(noseX + 1, eyeY + 1, 1, 2, '#cc916c');
+
+    const mouthY = hy + (isBoy ? 9 : 8);
+    const mouthX = hx + (isBoy ? 5 : 4);
+    if (expr === 'smile' || expr === 'romantic' || expr === 'closed_smile') {
+      rect(mouthX, mouthY, 3, 1, '#9e4747');
+      rect(mouthX + 3, mouthY - 1, 1, 1, '#9e4747');
+    } else if (expr === 'kiss') {
+      rect(hx + headW - 2, mouthY, 2, 1, '#d65c74');
+      rect(hx + headW - 1, mouthY - 1, 1, 2, '#c94964');
+    } else if (expr === 'talk') {
+      const open = Math.sin(state.globalTime * 14) > 0;
+      rect(mouthX, mouthY, 3, open ? 2 : 1, '#8c353d');
+    } else {
+      rect(mouthX, mouthY, 3, 1, '#9e544b');
+    }
+
+    // Front arm
+    if (armAction === 'hug') {
+      rect(tx + 5, shoulderY + 3, isBoy ? 11 : 9, 4, coat);
+      rect(tx + (isBoy ? 15 : 13), shoulderY + 3, 3, 3, skin);
+    } else if (armAction === 'shoulder' || armAction === 'pat') {
+      // Drawn in world overlay right on top of Nurcan's shoulder / head!
+    } else if (armAction === 'hold') {
+      rect(tx + (isBoy ? 5 : 3), shoulderY + 2, isBoy ? 6 : 3, isBoy ? 11 : 9, coat);
+      rect(tx + (isBoy ? 6 : 3), shoulderY + (isBoy ? 12 : 10), isBoy ? 5 : 4, 3, skin);
+    } else if (armAction === 'talk') {
+      const wave = Math.round(Math.sin(state.globalTime * 6) * 2);
+      rect(tx + (isBoy ? 6 : 4), shoulderY + 4 + wave, isBoy ? 9 : 8, isBoy ? 4 : 3, coat);
+      rect(tx + (isBoy ? 14 : 11), shoulderY + 3 + wave, 3, 3, skin);
+    } else {
+      const frontSwing = (!isSitting && (pose === 'walk' || pose === 'run')) ? legL * 0.7 : 0;
+      const fArmX = tx + (isBoy ? 4 : 3) + frontSwing;
+      rect(fArmX, shoulderY + 2, isBoy ? 6 : 3, isBoy ? 13 : 11, coat);
+      rect(fArmX, shoulderY + (isBoy ? 14 : 12), isBoy ? 6 : 3, 3, skin);
+    }
+
+    bctx.restore();
+
+    // Name tag above head (unflipped!)
+    const tagY = feetY + sitDrop + bodyBob - ch.height - (isBoy ? 4 : 2);
+    const tagX = x + (dir * (lean + headTilt));
+    // Slight horizontal separation when hugging/kissing so names never overlap
+    const nameNudge = (['hug', 'kiss_lips', 'kiss_cheek', 'head_on_shoulder', 'head_pat', 'arm_around'].includes(state.interaction))
+      ? (isBoy ? -10 : 10) : (isBoy ? 6 : -6);
+    drawNameTag(tagX + nameNudge, tagY, ch.name, isBoy ? '#51cf66' : '#f06595');
+  }
+
+  // =========================================================================
+  // 8. ENVIRONMENT & PARALLAX RENDERING
+  // =========================================================================
+  function drawSkyAndParallax() {
+    const sky = getSkyColors(state.timeOfDay);
+    const grad = bctx.createLinearGradient(0, 0, 0, SIDEWALK_TOP);
+    grad.addColorStop(0, sky.top);
+    grad.addColorStop(0.55, sky.mid);
+    grad.addColorStop(1, sky.bot);
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, LOGICAL_W, SIDEWALK_TOP);
+
+    const night = isNightTime();
+    if (night && state.weather !== 'heavy_rain' && state.weather !== 'foggy') {
+      for (const s of stars) {
+        const sx = (s.x - state.camX * 0.05) % LOGICAL_W;
+        const fx = sx < 0 ? sx + LOGICAL_W : sx;
+        const tw = 0.45 + 0.55 * Math.sin(state.globalTime * 2.5 + s.phase);
+        bctx.fillStyle = `rgba(255,250,230,${tw})`;
+        bctx.fillRect(Math.round(fx), Math.round(s.y), s.size, s.size);
+      }
+    }
+
+    if (state.weather !== 'heavy_rain' && state.weather !== 'foggy') {
+      if (night) {
+        const mx = Math.round(LOGICAL_W * 0.78);
+        const my = 34;
+        bctx.fillStyle = '#fff5cc';
+        bctx.fillRect(mx - 8, my - 8, 16, 16);
+        bctx.fillRect(mx - 10, my - 5, 20, 10);
+        bctx.fillRect(mx - 5, my - 10, 10, 20);
+        bctx.fillStyle = 'rgba(255,245,204,0.12)';
+        bctx.fillRect(mx - 15, my - 15, 30, 30);
+      } else {
+        const progress = (state.timeOfDay - 5.5) / 14;
+        const sx = Math.round(lerp(40, LOGICAL_W - 40, progress));
+        const sy = Math.round(lerp(118, 28, Math.sin(progress * Math.PI)));
+        const sunColor = (state.timeOfDay >= 17.3 || state.timeOfDay <= 7.8) ? '#ffaa55' : '#fff3b0';
+        bctx.fillStyle = sunColor;
+        bctx.fillRect(sx - 9, sy - 9, 18, 18);
+        bctx.fillStyle = 'rgba(255,240,180,0.22)';
+        bctx.fillRect(sx - 14, sy - 14, 28, 28);
+      }
+    }
+
+    const cloudCol = night ? '#2c3552' :
+      state.weather === 'rainy' || state.weather === 'heavy_rain' ? '#667585' :
+      state.weather === 'cloudy' ? '#cfd8e3' :
+      state.timeOfDay >= 17.5 ? '#f5b895' : '#ffffff';
+    for (const c of clouds) {
+      let cx = (c.x + state.globalTime * c.speed - state.camX * 0.12) % (LOGICAL_W + 120);
+      if (cx < -60) cx += LOGICAL_W + 120;
+      const rx = Math.round(cx), ry = Math.round(c.y);
+      bctx.fillStyle = cloudCol;
+      bctx.fillRect(rx, ry, c.w, 6);
+      bctx.fillRect(rx + 6, ry - 4, c.w - 12, 4);
+    }
+
+    const silCol = night ? '#12182b' :
+      state.weather === 'foggy' ? '#95a3b0' :
+      state.weather === 'rainy' || state.weather === 'heavy_rain' ? '#465463' :
+      state.timeOfDay >= 17.5 ? '#664a61' : '#7ea2c7';
+    for (const s of farSkyline) {
+      let sx = (s.x - state.camX * 0.25) % 2280;
+      if (sx < -60) sx += 2280;
+      if (sx > LOGICAL_W + 60) continue;
+      bctx.fillStyle = silCol;
+      bctx.fillRect(Math.round(sx), SIDEWALK_TOP - s.h, s.w, s.h);
+      if (night) {
+        bctx.fillStyle = 'rgba(255,220,120,0.28)';
+        for (let wy = SIDEWALK_TOP - s.h + 5; wy < SIDEWALK_TOP - 10; wy += 7) {
+          for (let wx = sx + 4; wx < sx + s.w - 4; wx += 7) {
+            if ((Math.round(wx + wy) % 3) === 0) bctx.fillRect(Math.round(wx), wy, 2, 3);
+          }
+        }
+      }
+    }
+  }
+
+  function drawBuildings(camLeft) {
+    const night = isNightTime();
+    const isSnow = state.weather === 'snowy';
+
+    buildings.forEach((b, bi) => {
+      const x = Math.round(b.x - camLeft);
+      if (x + b.w < -20 || x > LOGICAL_W + 20) return;
+      const topY = SIDEWALK_TOP - b.h;
+
+      rect(x, topY, b.w, b.h, b.wall);
+      rect(x + b.w - 4, topY, 4, b.h, 'rgba(0,0,0,0.18)');
+      rect(x - 2, topY - 4, b.w + 4, 6, b.roof);
+      if (isSnow) rect(x - 2, topY - 6, b.w + 4, 3, '#eef5fa');
+      rect(x, topY + 2, b.w, 2, b.trim);
+
+      if (b.label) {
+        const shopY = SIDEWALK_TOP - 32;
+        rect(x + 6, shopY, b.w - 12, 32, 'rgba(0,0,0,0.14)');
+        rect(x + 10, shopY + 10, b.w - 36, 16, night ? '#ffd87a' : '#8ec5e8');
+        if (!night) {
+          rect(x + 13, shopY + 12, 3, 12, 'rgba(255,255,255,0.45)');
+          rect(x + 18, shopY + 12, 2, 10, 'rgba(255,255,255,0.3)');
+        }
+        rect(x + b.w - 22, shopY + 8, 12, 24, '#4a3228');
+        rect(x + b.w - 19, shopY + 11, 6, 8, night ? '#ffe399' : '#7fb3d5');
+        rect(x + b.w - 12, shopY + 20, 1, 2, '#f5d061');
+
+        if (b.awning) {
+          for (let ax = 0; ax < b.w - 4; ax += 8) {
+            const col = ((ax / 8) % 2 === 0) ? b.awning : '#f7f7f7';
+            rect(x + 2 + ax, shopY + 3, Math.min(8, b.w - 4 - ax), 6, col);
+          }
+          rect(x + 2, shopY + 9, b.w - 4, 2, 'rgba(0,0,0,0.2)');
+        }
+
+        // Branded Sign Board
+        const signW = b.w - 16;
+        rect(x + 8, shopY - 12, signW, 13, '#1a1e29');
+        rect(x + 9, shopY - 11, signW - 2, 11, b.signBg || b.awning || '#3d485c');
+        bctx.fillStyle = b.signText || '#ffffff';
+        bctx.font = b.label.length > 10 ? 'bold 6px monospace' : 'bold 7px monospace';
+        bctx.textAlign = 'center';
+        bctx.fillText(b.label, x + b.w / 2, shopY - 3);
+        bctx.textAlign = 'left';
+      }
+
+      const cols = b.win || Math.max(2, Math.floor((b.w - 20) / 24));
+      const floors = b.floors || Math.max(1, Math.floor((b.h - 40) / 22));
+      const winW = 11, winH = 13;
+      const gapX = Math.floor((b.w - cols * winW) / (cols + 1));
+
+      for (let r = 0; r < floors; r++) {
+        const wy = topY + 10 + r * 21;
+        if (wy + winH > SIDEWALK_TOP - (b.label ? 46 : 18)) continue;
+        for (let c = 0; c < cols; c++) {
+          const wx = x + gapX + c * (winW + gapX);
+          const lit = windowLitMap[`${bi}_${r}_${c}`];
+          rect(wx - 1, wy - 1, winW + 2, winH + 2, b.trim);
+          if (night) {
+            rect(wx, wy, winW, winH, lit ? '#ffd97d' : '#1b2236');
+            if (lit) rect(wx + 2, wy + 2, 3, 4, '#fff2c2');
+          } else {
+            rect(wx, wy, winW, winH, '#7ab0d9');
+            rect(wx + 2, wy + 2, 2, 9, 'rgba(255,255,255,0.4)');
+          }
+          rect(wx + Math.floor(winW / 2), wy, 1, winH, b.trim);
+          rect(wx, wy + Math.floor(winH / 2), winW, 1, b.trim);
+        }
+      }
+    });
+  }
+
+  function drawParkAndProps(camLeft) {
+    const night = isNightTime();
+    const isSnow = state.weather === 'snowy';
+
+    const parkZones = [{ x: 514, w: 276 }, { x: 1440, w: 250 }];
+    for (const pz of parkZones) {
+      const px = Math.round(pz.x - camLeft);
+      if (px + pz.w < 0 || px > LOGICAL_W) continue;
+      rect(px, SIDEWALK_TOP - 14, pz.w, 14, isSnow ? '#d8e3ed' : '#4a8c4a');
+      rect(px, SIDEWALK_TOP - 16, pz.w, 3, isSnow ? '#eaf2f8' : '#63ab5c');
+      for (let fx = px; fx < px + pz.w; fx += 8) {
+        rect(fx, SIDEWALK_TOP - 22, 1, 10, '#2c333d');
+      }
+      rect(px, SIDEWALK_TOP - 21, pz.w, 1, '#2c333d');
+      if (pz.w > 260) {
+        const fx = px + 135;
+        rect(fx - 18, SIDEWALK_TOP - 16, 36, 8, '#8d99a6');
+        rect(fx - 15, SIDEWALK_TOP - 15, 30, 5, '#4da6ff');
+        rect(fx - 3, SIDEWALK_TOP - 26, 6, 12, '#adb5bd');
+        const sp = Math.round(Math.sin(state.globalTime * 10) * 2);
+        rect(fx - 6, SIDEWALK_TOP - 29 + sp, 3, 2, '#d0ebff');
+        rect(fx + 3, SIDEWALK_TOP - 29 - sp, 3, 2, '#d0ebff');
+        rect(fx - 1, SIDEWALK_TOP - 31, 2, 4, '#e7f5ff');
+      }
+    }
+
+    for (const t of trees) {
+      const tx = Math.round(t.x - camLeft);
+      if (tx < -40 || tx > LOGICAL_W + 40) continue;
+      const sway = Math.round(Math.sin(state.globalTime * 1.4 + t.x * 0.1) * (state.weather === 'heavy_rain' ? 2 : 0.7));
+      const trunkH = Math.round(24 * t.s);
+      rect(tx - 3, SIDEWALK_TOP - trunkH, 6, trunkH, '#5c3b28');
+      rect(tx - 1, SIDEWALK_TOP - trunkH, 2, trunkH, '#7a523b');
+
+      if (t.type === 'pine') {
+        const c1 = isSnow ? '#d4e2ed' : '#2a5e3c';
+        const c2 = isSnow ? '#eef5fa' : '#3a7d50';
+        rect(tx - 14 + sway, SIDEWALK_TOP - trunkH - 4, 28, 10, c1);
+        rect(tx - 10 + sway, SIDEWALK_TOP - trunkH - 14, 20, 12, c2);
+        rect(tx - 6 + sway, SIDEWALK_TOP - trunkH - 22, 12, 10, c1);
+      } else {
+        const leaf1 = isSnow ? '#cfe0ee' : (t.type === 'cherry' ? '#e887a7' : '#3d7d3d');
+        const leaf2 = isSnow ? '#eef5fa' : (t.type === 'cherry' ? '#f7b2c7' : '#5ca84f');
+        const r = Math.round(16 * t.s);
+        rect(tx - r + sway, SIDEWALK_TOP - trunkH - r + 4, r * 2, r + 4, leaf1);
+        rect(tx - r + 4 + sway, SIDEWALK_TOP - trunkH - r - 2, r * 2 - 8, r + 2, leaf2);
+      }
+    }
+
+    const lampOn = night || state.timeOfDay >= 18.0 || state.weather === 'foggy' || state.weather === 'heavy_rain';
+    for (const lx of lamps) {
+      const x = Math.round(lx - camLeft);
+      if (x < -40 || x > LOGICAL_W + 40) continue;
+      rect(x - 1, SIDEWALK_TOP - 54, 3, 54, '#2b323d');
+      rect(x - 4, SIDEWALK_TOP - 4, 9, 4, '#1d222b');
+      rect(x - 5, SIDEWALK_TOP - 56, 11, 3, '#2b323d');
+      rect(x - 3, SIDEWALK_TOP - 53, 7, 5, lampOn ? '#fff0a6' : '#8aa2b8');
+      if (lampOn) {
+        bctx.fillStyle = 'rgba(255, 224, 130, 0.14)';
+        bctx.beginPath();
+        bctx.moveTo(x - 4, SIDEWALK_TOP - 48);
+        bctx.lineTo(x + 4, SIDEWALK_TOP - 48);
+        bctx.lineTo(x + 34, SIDEWALK_BOT + 12);
+        bctx.lineTo(x - 34, SIDEWALK_BOT + 12);
+        bctx.closePath();
+        bctx.fill();
+      }
+    }
+
+    for (const bx of benches) {
+      const x = Math.round(bx - camLeft);
+      if (x < -30 || x > LOGICAL_W + 30) continue;
+      rect(x - 14, SIDEWALK_TOP + 2, 3, 14, '#262b33');
+      rect(x + 11, SIDEWALK_TOP + 2, 3, 14, '#262b33');
+      rect(x - 16, SIDEWALK_TOP - 2, 32, 4, '#8c5a35');
+      rect(x - 16, SIDEWALK_TOP + 3, 32, 4, '#a66e44');
+      rect(x - 16, SIDEWALK_TOP + 8, 32, 4, '#8c5a35');
+      if (isSnow) rect(x - 16, SIDEWALK_TOP - 4, 32, 2, '#eef5fa');
+    }
+  }
+
+  function drawRoadAndTraffic(camLeft) {
+    const isWet = state.weather === 'rainy' || state.weather === 'heavy_rain';
+    const isSnow = state.weather === 'snowy';
+    const night = isNightTime();
+
+    rect(0, SIDEWALK_TOP, LOGICAL_W, SIDEWALK_BOT - SIDEWALK_TOP, isSnow ? '#cbd8e6' : '#9ca5b0');
+    bctx.fillStyle = isSnow ? '#b0c2d4' : '#7f8994';
+    const tileOff = Math.floor(camLeft) % 24;
+    for (let x = -tileOff; x < LOGICAL_W; x += 24) {
+      bctx.fillRect(x, SIDEWALK_TOP, 1, SIDEWALK_BOT - SIDEWALK_TOP);
+    }
+    rect(0, SIDEWALK_BOT - 3, LOGICAL_W, 3, '#67707a');
+
+    rect(0, ROAD_TOP, LOGICAL_W, ROAD_BOT - ROAD_TOP, isWet ? '#262c36' : '#323842');
+    if (isWet) {
+      bctx.fillStyle = 'rgba(130, 175, 220, 0.14)';
+      bctx.fillRect(0, ROAD_TOP + 4, LOGICAL_W, 8);
+      bctx.fillRect(0, ROAD_TOP + 24, LOGICAL_W, 12);
+    }
+
+    bctx.fillStyle = isWet ? '#c4b87e' : '#e6d37e';
+    const dashOff = Math.floor(camLeft) % 44;
+    for (let x = -dashOff; x < LOGICAL_W; x += 44) {
+      bctx.fillRect(x, ROAD_TOP + 21, 22, 2);
+    }
+
+    if (isWet) {
+      for (const px of puddles) {
+        const x = Math.round(px - camLeft);
+        if (x < -40 || x > LOGICAL_W + 40) continue;
+        bctx.fillStyle = 'rgba(105, 165, 225, 0.35)';
+        bctx.fillRect(x, SIDEWALK_BOT - 12, 24, 4);
+        bctx.fillRect(x + 6, ROAD_TOP + 10, 32, 6);
+        const rip = Math.round((state.globalTime * 12 + px) % 10);
+        if (rip < 6) {
+          bctx.strokeStyle = 'rgba(220,240,255,0.5)';
+          bctx.strokeRect(x + 12 - rip, ROAD_TOP + 12, rip * 2, 2);
+        }
+      }
+    }
+
+    for (const cw of crosswalks) {
+      const x = Math.round(cw.x - camLeft);
+      if (x < -60 || x > LOGICAL_W + 60) continue;
+      for (let sy = ROAD_TOP + 3; sy < ROAD_BOT - 3; sy += 7) {
+        rect(x - 12, sy, 24, 4, '#dee2e6');
+      }
+      const light = getLightState(cw);
+      rect(x + 18, SIDEWALK_TOP - 40, 3, 46, '#232830');
+      rect(x + 15, SIDEWALK_TOP - 48, 9, 17, '#181c22');
+      rect(x + 17, SIDEWALK_TOP - 46, 5, 4, light === 'red' ? '#ff4757' : '#4a1b1f');
+      rect(x + 17, SIDEWALK_TOP - 41, 5, 4, light === 'yellow' ? '#ffd43b' : '#4a3f19');
+      rect(x + 17, SIDEWALK_TOP - 36, 5, 4, light === 'green' ? '#2ed573' : '#184027');
+    }
+
+    rect(0, FOREGROUND_CURB, LOGICAL_W, LOGICAL_H - FOREGROUND_CURB, '#242933');
+    rect(0, FOREGROUND_CURB, LOGICAL_W, 2, '#535d6b');
+
+    const sortedCars = [...cars].sort((a, b) => a.y - b.y);
+    for (const c of sortedCars) {
+      const x = Math.round(c.x - camLeft);
+      if (x < -80 || x > LOGICAL_W + 80) continue;
+      const y = Math.round(c.y);
+
+      bctx.fillStyle = 'rgba(0,0,0,0.35)';
+      bctx.fillRect(x - 1, y + c.h - 1, c.w + 2, 3);
+      rect(x, y + 4, c.w, c.h - 4, c.body);
+      rect(x, y + c.h - 4, c.w, 4, c.shade);
+
+      if (c.model === 'van') {
+        rect(x + 3, y, c.w - 6, 8, c.body);
+        rect(x + (c.dir === 1 ? c.w - 13 : 5), y + 2, 8, 5, '#8ec5e8');
+      } else {
+        rect(x + 7, y, c.w - 14, 6, c.body);
+        rect(x + 9, y + 1, c.w - 18, 4, '#8ec5e8');
+      }
+      if (c.model === 'taxi') {
+        rect(x + c.w / 2 - 4, y - 3, 8, 3, '#fff3b0');
+      }
+
+      rect(x + 6, y + c.h - 2, 6, 5, '#121417');
+      rect(x + 8, y + c.h - 1, 2, 2, '#adb5bd');
+      rect(x + c.w - 12, y + c.h - 2, 6, 5, '#121417');
+      rect(x + c.w - 10, y + c.h - 1, 2, 2, '#adb5bd');
+
+      const frontX = c.dir === 1 ? x + c.w - 2 : x;
+      const backX = c.dir === 1 ? x : x + c.w - 2;
+      rect(frontX, y + 7, 2, 3, night ? '#fff7bd' : '#f1f3f5');
+      rect(backX, y + 7, 2, 3, '#ff4757');
+
+      if (night) {
+        bctx.fillStyle = 'rgba(255, 240, 165, 0.22)';
+        bctx.beginPath();
+        bctx.moveTo(frontX + (c.dir === 1 ? 2 : 0), y + 7);
+        bctx.lineTo(frontX + c.dir * 52, y - 4);
+        bctx.lineTo(frontX + c.dir * 52, y + 18);
+        bctx.lineTo(frontX + (c.dir === 1 ? 2 : 0), y + 10);
+        bctx.closePath();
+        bctx.fill();
+      }
+    }
+  }
+
+  function drawNPCs(camLeft) {
+    for (const n of npcs) {
+      const x = Math.round(n.x - camLeft);
+      if (x < -20 || x > LOGICAL_W + 20) continue;
+      const y = SIDEWALK_TOP + 12;
+      const leg = Math.round(Math.sin(n.phase) * 3);
+      bctx.fillStyle = 'rgba(0,0,0,0.22)';
+      bctx.fillRect(x - 5, y - 1, 10, 2);
+      rect(x - 2 + leg, y - 12, 3, 12, '#22262e');
+      rect(x - 1 - leg, y - 12, 3, 12, '#16181f');
+      rect(x - 4, y - 26, 9, 15, n.coat);
+      rect(x - 3, y - 34, 7, 8, '#ecc2a3');
+      rect(x - 3, y - 36, 7, 3, n.hair);
+      rect(x + (n.dir === 1 ? 2 : -2), y - 31, 1, 1, '#1a1a1a');
+    }
+  }
+
+  function drawWeatherAndAtmosphere() {
+    const sky = getSkyColors(state.timeOfDay);
+    if (sky.tint > 0) {
+      const tintColor = (state.timeOfDay >= 17.5 && state.timeOfDay <= 19.5)
+        ? `rgba(255, 110, 50, ${sky.tint * 0.45})`
+        : `rgba(12, 18, 48, ${sky.tint})`;
+      bctx.fillStyle = tintColor;
+      bctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    }
+
+    if (state.weather === 'foggy') {
+      bctx.fillStyle = 'rgba(215, 224, 232, 0.32)';
+      bctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      bctx.fillStyle = 'rgba(235, 240, 245, 0.25)';
+      const fOff = (state.globalTime * 14) % 160;
+      for (let x = -fOff; x < LOGICAL_W + 160; x += 160) {
+        bctx.fillRect(Math.round(x), 110, 120, 42);
+        bctx.fillRect(Math.round(x + 40), 170, 130, 35);
+      }
+    }
+
+    if (state.weather === 'rainy' || state.weather === 'heavy_rain') {
+      const count = state.weather === 'heavy_rain' ? rainDrops.length : 95;
+      bctx.strokeStyle = state.weather === 'heavy_rain'
+        ? 'rgba(185, 215, 250, 0.65)'
+        : 'rgba(175, 210, 245, 0.45)';
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const d = rainDrops[i];
+        bctx.moveTo(Math.round(d.x), Math.round(d.y));
+        bctx.lineTo(Math.round(d.x - 2), Math.round(d.y + d.len));
+      }
+      bctx.stroke();
+    }
+
+    if (state.weather === 'snowy') {
+      bctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const s of snowFlakes) {
+        bctx.fillRect(Math.round(s.x), Math.round(s.y), s.r, s.r);
+      }
+    }
+
+    const camLeft = getCameraLeft();
+    for (const fx of floatingFX) {
+      const sx = Math.round(fx.x - camLeft);
+      const sy = Math.round(fx.y);
+      const alpha = Math.max(0, fx.life / fx.maxLife);
+      bctx.save();
+      bctx.globalAlpha = alpha;
+      if (fx.kind === 'heart') {
+        bctx.fillStyle = fx.color;
+        bctx.fillRect(sx - 2, sy - 1, 2, 2);
+        bctx.fillRect(sx + 1, sy - 1, 2, 2);
+        bctx.fillRect(sx - 3, sy, 7, 2);
+        bctx.fillRect(sx - 2, sy + 2, 5, 1);
+        bctx.fillRect(sx - 1, sy + 3, 3, 1);
+        bctx.fillRect(sx, sy + 4, 1, 1);
+      } else {
+        bctx.fillStyle = '#ffffff';
+        bctx.fillRect(sx - 9, sy - 7, 18, 9);
+        bctx.fillRect(sx - 2, sy + 2, 3, 2);
+        bctx.fillStyle = '#2b3242';
+        bctx.fillRect(sx - 5, sy - 3, 2, 2);
+        bctx.fillRect(sx - 1, sy - 3, 2, 2);
+        bctx.fillRect(sx + 3, sy - 3, 2, 2);
+      }
+      bctx.restore();
+    }
+  }
+
+  function getCameraLeft() {
+    const viewW = LOGICAL_W / state.zoom;
+    return Math.max(0, Math.min(WORLD_W - viewW, state.camX - viewW / 2));
+  }
+
+  // =========================================================================
+  // 9. UPDATE LOOP
+  // =========================================================================
+  function update(dt) {
+    state.globalTime += dt;
+    state.interactionTimer += dt;
+
+    if (state.autoCycle) {
+      state.timeOfDay = (state.timeOfDay + dt * 0.25) % 24;
+    }
+
+    if (state.mode === 'life') {
+      state.lifeAutoTimer -= dt;
+      if (state.lifeAutoTimer <= 0) {
+        const seq = ['hold_hands', 'talk', 'hug', 'arm_around', 'head_on_shoulder', 'kiss_cheek'];
+        const next = seq[(seq.indexOf(state.interaction) + 1) % seq.length];
+        setInteraction(next, false);
+        state.lifeAutoTimer = 7;
+      }
+    }
+
+    for (const ch of [boy, girl]) {
+      ch.blinkTimer -= dt;
+      if (ch.blinkTimer <= 0) {
+        ch.isBlinking = true;
+        if (ch.blinkTimer <= -0.14) {
+          ch.isBlinking = false;
+          ch.blinkTimer = 2.6 + Math.random() * 2.8;
+        }
+      }
+    }
+
+    let moveDir = 0;
+    if (state.keys.left || state.touchDir === -1) moveDir = -1;
+    else if (state.keys.right || state.touchDir === 1) moveDir = 1;
+
+    const stationaryInter = ['hug', 'kiss_lips', 'kiss_cheek', 'look_at', 'talk', 'sit', 'head_on_shoulder', 'head_pat'].includes(state.interaction);
+
+    let targetSpeed = SPEED_MAP[state.speedPreset];
+    if (state.keys.shift) targetSpeed = SPEED_MAP.run;
+
+    if (moveDir === 0 && state.autoWalk && !stationaryInter) {
+      moveDir = boy.facing;
+    }
+    if (stationaryInter && (state.keys.left || state.keys.right || state.touchDir !== 0)) {
+      setInteraction('hold_hands', false);
+    }
+
+    const canWalk = !['hug', 'kiss_lips', 'kiss_cheek', 'look_at', 'talk', 'sit', 'head_on_shoulder', 'head_pat'].includes(state.interaction);
+    const actualSpeed = (canWalk && moveDir !== 0 && targetSpeed > 0) ? targetSpeed : 0;
+
+    if (actualSpeed > 0) {
+      const dx = moveDir * actualSpeed * dt;
+      boy.facing = moveDir; girl.facing = moveDir;
+      boy.x += dx;
+      if (state.interaction === 'arm_around') {
+        // Nurcan walks snugly beside/ahead so Kamil's arm wraps right over her shoulder
+        girl.x = boy.x + moveDir * 9;
+      } else {
+        girl.x = boy.x - moveDir * 16;
+      }
+      const phaseStep = dt * (actualSpeed * 0.16);
+      boy.animPhase += phaseStep;
+      girl.animPhase += phaseStep;
+
+      if (boy.x > WORLD_W - 40) { boy.facing = -1; girl.facing = -1; boy.x = WORLD_W - 40; }
+      if (boy.x < 40) { boy.facing = 1; girl.facing = 1; boy.x = 40; }
+
+      const stepPhase = Math.floor(boy.animPhase / Math.PI);
+      if (stepPhase !== state.lastStepPhase) {
+        state.lastStepPhase = stepPhase;
+        audio.playStep(actualSpeed > 65);
+      }
+    }
+
+    if (state.interaction === 'kiss_lips' || state.interaction === 'kiss_cheek') {
+      boy.expression = 'kiss'; girl.expression = 'kiss';
+      if (Math.random() < dt * 1.6) spawnHeart((boy.x + girl.x) * 0.5, CHAR_FEET_Y - 62);
+    } else if (state.interaction === 'head_on_shoulder') {
+      // Nurcan closes her eyes peacefully on Kamil's shoulder
+      boy.expression = 'romantic'; girl.expression = 'closed_smile';
+      if (Math.random() < dt * 0.9) spawnHeart((boy.x + girl.x) * 0.5, CHAR_FEET_Y - 62, '#ff87ab');
+    } else if (state.interaction === 'head_pat') {
+      // Nurcan closes her eyes and smiles warmly while hearts rise up!
+      boy.expression = 'romantic'; girl.expression = 'closed_smile';
+      if (Math.random() < dt * 1.5) spawnHeart(girl.x, CHAR_FEET_Y - 62, '#ff5c8a');
+    } else if (state.interaction === 'hug' || state.interaction === 'look_at') {
+      boy.expression = 'romantic'; girl.expression = 'romantic';
+      if (Math.random() < dt * 0.7) spawnHeart((boy.x + girl.x) * 0.5, CHAR_FEET_Y - 62, '#ff87ab');
+    } else if (state.interaction === 'arm_around') {
+      boy.expression = 'romantic'; girl.expression = 'smile';
+      if (Math.random() < dt * 0.35) spawnHeart((boy.x + girl.x) * 0.5, CHAR_FEET_Y - 62, '#ff87ab');
+    } else if (state.interaction === 'talk') {
+      boy.expression = 'talk'; girl.expression = 'smile';
+      if (Math.random() < dt * 0.55) {
+        const who = Math.random() < 0.5 ? boy : girl;
+        spawnBubble(who.x, CHAR_FEET_Y - who.height - 14);
+      }
+    } else {
+      boy.expression = 'smile'; girl.expression = 'smile';
+    }
+
+    while (cars.length < desiredCarCount()) spawnCar(false);
+    while (cars.length > desiredCarCount()) cars.pop();
+
+    for (let i = cars.length - 1; i >= 0; i--) {
+      const c = cars[i];
+      let stop = false;
+      for (const cw of crosswalks) {
+        const light = getLightState(cw);
+        if (light === 'red' || light === 'yellow') {
+          const front = c.dir === 1 ? c.x + c.w : c.x;
+          const dist = c.dir === 1 ? (cw.x - 18) - front : front - (cw.x + 18);
+          if (dist > 0 && dist < 34) { stop = true; break; }
+        }
+      }
+      for (const o of cars) {
+        if (o === c || o.dir !== c.dir) continue;
+        const dist = c.dir === 1 ? o.x - (c.x + c.w) : c.x - (o.x + o.w);
+        if (dist > 0 && dist < 24) { stop = true; break; }
+      }
+      const tgt = stop ? 0 : c.speed;
+      c.curSpeed = lerp(c.curSpeed, tgt, dt * 4);
+      c.x += c.dir * c.curSpeed * dt;
+
+      const distCam = Math.abs(c.x - state.camX);
+      if (distCam < 60 && c.curSpeed > 20 && !c.whooshed) {
+        c.whooshed = true;
+        audio.playCarWhoosh(0.06);
+      }
+      if (distCam > 180) c.whooshed = false;
+
+      if (c.x < -110 || c.x > WORLD_W + 110) {
+        cars.splice(i, 1);
+        spawnCar(false);
+      }
+    }
+
+    for (const n of npcs) {
+      n.x += n.dir * n.speed * dt;
+      n.phase += dt * n.speed * 0.28;
+      if (n.x < 30) n.dir = 1;
+      if (n.x > WORLD_W - 30) n.dir = -1;
+    }
+
+    if (state.weather === 'rainy' || state.weather === 'heavy_rain') {
+      const mul = state.weather === 'heavy_rain' ? 1.45 : 1;
+      for (const d of rainDrops) {
+        d.y += d.speed * mul * dt;
+        d.x -= 36 * dt;
+        if (d.y > LOGICAL_H) { d.y = -10; d.x = Math.random() * (LOGICAL_W + 140); }
+        if (d.x < -10) d.x = LOGICAL_W + 40;
+      }
+    }
+    if (state.weather === 'snowy') {
+      for (const s of snowFlakes) {
+        s.y += s.speed * dt;
+        s.x += Math.sin(state.globalTime * 1.5 + s.drift) * 14 * dt;
+        if (s.y > LOGICAL_H) { s.y = -6; s.x = Math.random() * LOGICAL_W; }
+      }
+    }
+
+    for (let i = floatingFX.length - 1; i >= 0; i--) {
+      const fx = floatingFX[i];
+      fx.y += fx.vy * dt;
+      fx.life -= dt;
+      if (fx.life <= 0) floatingFX.splice(i, 1);
+    }
+
+    if (!state.isDragging) {
+      const midX = (boy.x + girl.x) * 0.5;
+      state.camX = lerp(state.camX, midX, dt * 4.5);
+    }
+    const halfView = (LOGICAL_W / state.zoom) / 2;
+    state.camX = Math.max(halfView, Math.min(WORLD_W - halfView, state.camX));
+
+    audio.updateAmbience(dt);
+  }
+
+  // =========================================================================
+  // 10. RENDER
+  // =========================================================================
+  function render() {
+    bctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+    const camLeft = getCameraLeft();
+
+    bctx.save();
+    if (state.zoom !== 1) {
+      bctx.translate(LOGICAL_W / 2, SIDEWALK_BOT);
+      bctx.scale(state.zoom, state.zoom);
+      bctx.translate(-LOGICAL_W / 2, -SIDEWALK_BOT);
+    }
+
+    drawSkyAndParallax();
+    drawBuildings(camLeft);
+    drawParkAndProps(camLeft);
+    drawRoadAndTraffic(camLeft);
+    drawNPCs(camLeft);
+
+    const moveActive = !['hug', 'kiss_lips', 'kiss_cheek', 'look_at', 'talk', 'sit', 'head_on_shoulder', 'head_pat'].includes(state.interaction) &&
+                       state.speedPreset !== 'idle' &&
+                       (state.autoWalk || state.keys.left || state.keys.right || state.touchDir !== 0);
+    const isRunning = moveActive && (state.speedPreset === 'run' || state.keys.shift);
+    const poseKind = state.interaction === 'sit' ? 'sit' : isRunning ? 'run' : moveActive ? 'walk' : 'idle';
+    const breathe = Math.sin(state.globalTime * 2.4) * 0.45;
+    const walkSin = Math.sin(boy.animPhase);
+    const walkBob = moveActive ? -Math.abs(Math.sin(boy.animPhase)) * (isRunning ? 2 : 1) : breathe;
+
+    const boyPose = {
+      pose: poseKind,
+      walkSin,
+      bob: walkBob,
+      lean: state.interaction === 'kiss_lips' || state.interaction === 'kiss_cheek' ? 1 : 0,
+      headTilt: state.interaction === 'kiss_cheek' ? 1 : 0,
+      armAction: state.interaction === 'hug' ? 'hug' :
+                 state.interaction === 'arm_around' ? 'shoulder' :
+                 state.interaction === 'head_pat' ? 'pat' :
+                 state.interaction === 'hold_hands' ? 'hold' :
+                 state.interaction === 'talk' ? 'talk' : 'normal'
+    };
+    const girlPose = {
+      pose: poseKind,
+      walkSin: moveActive ? walkSin : 0,
+      bob: walkBob,
+      lean: state.interaction === 'kiss_lips' ? 2 : state.interaction === 'head_on_shoulder' ? -1 : 0,
+      headTilt: state.interaction === 'head_on_shoulder' ? -4 : state.interaction === 'head_pat' ? 0 : 0,
+      armAction: state.interaction === 'hug' ? 'hug' :
+                 state.interaction === 'hold_hands' ? 'hold' : 'normal'
+    };
+
+    const boyScreen = { ...boy, x: boy.x - camLeft };
+    const girlScreen = { ...girl, x: girl.x - camLeft };
+
+    if (state.interaction === 'head_on_shoulder') {
+      // Kamil stands firm; Nurcan leans her head right onto his shoulder
+      drawCharacter(boyScreen, boyPose);
+      drawCharacter(girlScreen, girlPose);
+    } else if (state.interaction === 'arm_around') {
+      // Draw Kamil behind, Nurcan snugly in front, then Kamil's arm OVER her shoulder!
+      drawCharacter(boyScreen, boyPose);
+      drawCharacter(girlScreen, girlPose);
+      const bobR = Math.round(walkBob);
+      const bX = Math.round(boyScreen.x);
+      const gX = Math.round(girlScreen.x);
+      const dir = boy.facing;
+      const shoulderY = CHAR_FEET_Y - 33 + bobR;
+      const startX = Math.min(bX, gX);
+      const span = Math.abs(gX - bX) + 5;
+      // Kamil's white jacket sleeve draped over Nurcan's shoulder
+      rect(startX, shoulderY, span, 5, '#f2f5f7');
+      rect(startX, shoulderY + 4, span, 1, '#cbd4dd');
+      // Hand resting on her far shoulder
+      rect(gX + dir * 4 - 2, shoulderY + 1, 4, 3, '#f0c3a2');
+    } else if (state.interaction === 'head_pat') {
+      drawCharacter(boyScreen, boyPose);
+      drawCharacter(girlScreen, girlPose);
+      // Animated arm reaching up and gently petting Nurcan's head!
+      const bobR = Math.round(walkBob);
+      const patSlide = Math.sin(state.globalTime * 5.2) * 2.2;
+      const patDip = Math.abs(Math.cos(state.globalTime * 5.2)) * 1.2;
+      const bShoulderX = Math.round(boyScreen.x + 2);
+      const bShoulderY = CHAR_FEET_Y - 36 + bobR;
+      const handX = Math.round(girlScreen.x + patSlide - 2);
+      const handY = Math.round(CHAR_FEET_Y - 47 + patDip + bobR);
+      // Sleeve segments sloping nicely up to her head
+      rect(bShoulderX, bShoulderY - 5, 5, 8, '#f2f5f7');
+      rect(bShoulderX + 3, bShoulderY - 9, 6, 5, '#f2f5f7');
+      rect(bShoulderX + 6, handY, Math.max(4, handX - (bShoulderX + 5)), 4, '#f2f5f7');
+      rect(bShoulderX + 6, handY + 3, Math.max(4, handX - (bShoulderX + 5)), 1, '#cbd4dd');
+      // Gentle hand resting right on top of Nurcan's orange hair
+      rect(handX, handY, 5, 3, '#f0c3a2');
+      rect(handX + 1, handY + 2, 3, 1, '#d9a480');
+    } else {
+      drawCharacter(boyScreen, boyPose);
+      drawCharacter(girlScreen, girlPose);
+    }
+
+    if (state.interaction === 'hold_hands' && Math.abs(boy.x - girl.x) < 22) {
+      const midX = Math.round((boyScreen.x + girlScreen.x) * 0.5);
+      rect(midX - 2, CHAR_FEET_Y - 22 + Math.round(walkBob), 5, 3, '#f0c3a2');
+    }
+
+    if (state.interaction === 'kiss_lips') {
+      // Crisp small pink kiss heart right at lip level so the kiss is unmistakable
+      const midX = Math.round((boyScreen.x + girlScreen.x) * 0.5);
+      const ky = CHAR_FEET_Y - 41 + Math.round(walkBob);
+      rect(midX - 1, ky, 3, 2, '#ff4d88');
+      rect(midX - 2, ky - 1, 2, 1, '#ff85ad');
+      rect(midX + 1, ky - 1, 2, 1, '#ff85ad');
+    }
+
+    bctx.restore();
+
+    drawWeatherAndAtmosphere();
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(buffer, 0, 0, LOGICAL_W, LOGICAL_H, 0, 0, canvas.width, canvas.height);
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // =========================================================================
+  // 11. EVENT LISTENERS
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('btnTogglePanel').addEventListener('click', () => {
+    const app = document.getElementById('app');
+    const collapsed = app.classList.toggle('panel-collapsed');
+    document.getElementById('btnTogglePanel').textContent = collapsed ? '▲ Panel' : '▼ Panel';
+  });
+
+  document.getElementById('btnQuickAudio').addEventListener('click', () => {
+    audio.init();
+    const anyOn = state.sfxEnabled || state.musicEnabled;
+    state.sfxEnabled = !anyOn;
+    state.musicEnabled = !anyOn;
+    audio.updateMusicLoop();
+    audio.updateUI();
+    showToast(state.sfxEnabled ? 'Səs və musiqi açıldı' : 'Səs bağlandı');
+  });
+
+  document.getElementById('btnReset').addEventListener('click', resetGame);
+
+  document.querySelectorAll('[data-inter]').forEach(btn => {
+    btn.addEventListener('click', () => setInteraction(btn.dataset.inter, true));
+  });
+
+  document.querySelectorAll('[data-weather]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.weather = btn.dataset.weather;
+      setActiveButtons('[data-weather]', 'data-weather', state.weather, 'active-blue');
+      showToast(`Hava: ${WEATHER_LABELS[state.weather]}`);
+      updateHUD();
+    });
+  });
+
+  document.querySelectorAll('[data-time]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.timeOfDay = TIME_PRESETS[btn.dataset.time];
+      state.autoCycle = false;
+      document.getElementById('btnAutoCycle').classList.remove('active-green');
+      setActiveButtons('[data-time]', 'data-time', btn.dataset.time, 'active-blue');
+      showToast(`Vaxt: ${btn.textContent}`);
+      updateHUD();
+    });
+  });
+
+  document.getElementById('btnAutoCycle').addEventListener('click', () => {
+    state.autoCycle = !state.autoCycle;
+    document.getElementById('btnAutoCycle').classList.toggle('active-green', state.autoCycle);
+    showToast(state.autoCycle ? 'Avtomatik gecə/gündüz dövrü açıldı' : 'Avto dövr dayandırıldı');
+  });
+
+  // Canvas drag to pan camera freely
+  canvas.addEventListener('pointerdown', (e) => {
+    state.isDragging = true;
+    state.dragStartX = e.clientX;
+    state.camStartX = state.camX;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!state.isDragging) return;
+    const dx = e.clientX - state.dragStartX;
+    if (Math.abs(dx) > 6) {
+      state.camX = state.camStartX - dx / (state.zoom * 2.5);
+    }
+  });
+  window.addEventListener('pointerup', () => { state.isDragging = false; });
+
+  // Touch controls
+  const padLeft = document.getElementById('padLeft');
+  const padRight = document.getElementById('padRight');
+  const padStop = document.getElementById('padStop');
+  padLeft.addEventListener('pointerdown', () => { state.touchDir = -1; });
+  padRight.addEventListener('pointerdown', () => { state.touchDir = 1; });
+  window.addEventListener('pointerup', () => { state.touchDir = 0; });
+  padStop.addEventListener('click', () => {
+    state.autoWalk = false;
+    state.speedPreset = 'idle';
+    showToast('Dayandılar');
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { state.keys.left = true; if (state.speedPreset === 'idle') state.speedPreset = 'normal'; }
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { state.keys.right = true; if (state.speedPreset === 'idle') state.speedPreset = 'normal'; }
+    if (e.key === 'Shift') state.keys.shift = true;
+    if (e.key === 'e' || e.key === 'E') setInteraction('hold_hands');
+    if (e.key === 'h' || e.key === 'H') setInteraction('hug');
+    if (e.key === 'k' || e.key === 'K') setInteraction('kiss_lips');
+    if (e.key === 'b' || e.key === 'B') setInteraction('sit');
+    if (e.key === ' ') {
+      e.preventDefault();
+      state.autoWalk = !state.autoWalk;
+      if (state.autoWalk && state.speedPreset === 'idle') state.speedPreset = 'normal';
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') state.keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') state.keys.right = false;
+    if (e.key === 'Shift') state.keys.shift = false;
+  });
+
+  window.addEventListener('load', () => {
+    updateHUD();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
